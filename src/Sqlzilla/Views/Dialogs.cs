@@ -308,7 +308,7 @@ public static class Dialogs
         UpdateFields();
         serverBox.Loaded += (_, _) => { if (isNew) serverBox.Focus(FocusState.Programmatic); };
 
-        var dialog = Create(root, isNew ? "New server" : "Edit server", new ScrollViewer { Content = panel, Padding = new Thickness(0, 0, 16, 0) }, isNew ? "Add" : "Save");
+        var dialog = Create(root, isNew ? "New server connection" : "Edit server connection", new ScrollViewer { Content = panel, Padding = new Thickness(0, 0, 16, 0) }, isNew ? "Add" : "Save");
         dialog.Resources["ContentDialogMaxWidth"] = 700.0;
         dialog.PrimaryButtonClick += (_, args) =>
         {

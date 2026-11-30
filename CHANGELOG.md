@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.6.7 (2026-11-30)
+
+- The server context menu now says **Edit server connection…** and **Delete server connection**, and the delete confirmation makes clear that only the saved connection is removed, not the server itself.
+
 ## 1.6.6 (2026-11-27)
 
 - **About** uses a wider, side-by-side layout so the artwork, information, keyboard shortcuts and update buttons fit without scrolling in normal-sized windows. Release notes also use the wider dialog.

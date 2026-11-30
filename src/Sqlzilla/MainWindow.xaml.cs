@@ -304,10 +304,10 @@ public sealed partial class MainWindow : Window
                 if (entry.Server!.HasDatabase) menu.Items.Add(ImportMenuItem(entry));
                 if (!entry.Server!.HasDatabase) Add("Refresh databases", "\uE72C", () => _ = RefreshServerAsync(entry));
                 menu.Items.Add(new MenuFlyoutSeparator());
-                Add("Edit server…", "\uE70F", () => _ = EditServerAsync(entry.Group, entry.Server));
+                Add("Edit server connection…", "\uE70F", () => _ = EditServerAsync(entry.Group, entry.Server));
                 Add("Duplicate", "\uE8C8", () => DuplicateServer(entry.Group, entry.Server));
                 menu.Items.Add(new MenuFlyoutSeparator());
-                Add("Delete server", "\uE74D", () => _ = DeleteServerAsync(entry.Group, entry.Server));
+                Add("Delete server connection", "\uE74D", () => _ = DeleteServerAsync(entry.Group, entry.Server));
                 break;
             case ExplorerEntryKind.Database:
                 Add("New query", "\uE8A5", () => OpenQuery(entry));
@@ -496,7 +496,7 @@ public sealed partial class MainWindow : Window
 
     private async Task DeleteServerAsync(ServerGroup group, ServerConnection server)
     {
-        if (!await Dialogs.ConfirmAsync(XamlRoot, "Delete server", $"Delete “{server.DisplayName}” from “{group.Name}”?")) return;
+        if (!await Dialogs.ConfirmAsync(XamlRoot, "Delete server connection", $"Delete the saved connection “{server.DisplayName}” from “{group.Name}”? The server itself is not affected.")) return;
         group.Servers.Remove(server);
         _databaseCache.Remove(server.Id);
         Save();
