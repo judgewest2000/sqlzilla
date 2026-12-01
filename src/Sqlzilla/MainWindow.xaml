@@ -31,6 +31,8 @@
             <KeyboardAccelerator Modifiers="Control" Key="N" Invoked="NewQueryAccelerator_Invoked" />
             <KeyboardAccelerator Modifiers="Control" Key="T" Invoked="NewQueryAccelerator_Invoked" />
             <KeyboardAccelerator Modifiers="Control" Key="W" Invoked="CloseTabAccelerator_Invoked" />
+            <KeyboardAccelerator Modifiers="Control" Key="Tab" Invoked="NextTabAccelerator_Invoked" />
+            <KeyboardAccelerator Modifiers="Control,Shift" Key="Tab" Invoked="PreviousTabAccelerator_Invoked" />
             <KeyboardAccelerator Modifiers="Control" Key="O" Invoked="OpenAccelerator_Invoked" />
             <KeyboardAccelerator Modifiers="Control,Shift" Key="F" Invoked="SearchAccelerator_Invoked" />
             <KeyboardAccelerator Modifiers="Control" Key="S" Invoked="SaveAccelerator_Invoked" />
@@ -127,6 +129,7 @@
                       BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" RowSpacing="4" Padding="4,8,4,4">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <Grid Padding="8,0,0,0">
@@ -140,7 +143,12 @@
                             </Button>
                         </StackPanel>
                     </Grid>
-                    <ListView x:Name="TabList" Grid.Row="1" SelectionMode="Single" CanReorderItems="True" CanDragItems="True" AllowDrop="True"
+                    <TextBox x:Name="TabListSearch" Grid.Row="1" Margin="4,0" PlaceholderText="Filter query windows"
+                             TextChanged="TabListSearch_TextChanged" KeyDown="TabListSearch_KeyDown"
+                             ToolTipService.ToolTip="Filters by query name, server, database or group. Enter switches to the first match, Esc clears." />
+                    <TextBlock x:Name="TabListEmptyHint" Grid.Row="2" Margin="12" TextWrapping="Wrap" Visibility="Collapsed"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <ListView x:Name="TabList" Grid.Row="2" SelectionMode="Single" CanReorderItems="True" CanDragItems="True" AllowDrop="True"
                               SelectionChanged="TabList_SelectionChanged" DragItemsCompleted="TabList_DragItemsCompleted">
                         <ListView.ItemContainerStyle>
                             <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">

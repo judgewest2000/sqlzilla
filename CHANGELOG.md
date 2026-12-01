@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.6.9 (2026-12-01)
+
+- The left/right tab list has a **filter** box, like the server search: type to narrow the list by query name, server, database or group (try "unsaved"). Enter switches to the first match and Esc clears.
+- **Ctrl+Tab** and **Ctrl+Shift+Tab** move to the next and previous query window, wrapping round at either end, even while typing in the editor.
+- With tabs on top, the selected tab now uses a brighter group colour so it stands out, as it does in the vertical list.
+
 ## 1.6.8 (2026-12-01)
 
 - **Vertical tabs:** query windows can be listed down the **left** or **right** of the window instead of along the top, which makes lots of tabs much easier to find. Choose it from the new **Tab position** button at the end of the tab strip (or in the list's header), or right-click a tab › **Tab position**. The list shows each query's group colour, server and database and unsaved dot; click to switch, middle-click or × to close, drag to reorder, and drag its edge to resize. The position and width are remembered.

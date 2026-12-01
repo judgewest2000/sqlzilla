@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Media;
 using Sqlzilla.Services;
 using Sqlzilla.Views;
 using Windows.Foundation.Collections;
+using Windows.System;
 
 namespace Sqlzilla;
 
@@ -26,6 +27,8 @@ public sealed partial class MainWindow
     private double _tabListWidth = SessionState.DefaultTabListWidth;
     private bool _syncingTabList;
     private bool _reorderingTabs;
+    private string _tabListFilter = "";
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _tabListSearchTimer;
 
     private bool IsVerticalTabs => _tabPosition != TabPosition.Top;
 
@@ -113,13 +116,14 @@ public sealed partial class MainWindow
         if (!_reorderingTabs) SyncTabList();
     }
 
-    /// <summary>Brings the list into the TabView's order with the fewest moves, so its scroll position and selection survive.</summary>
+    /// <summary>Brings the list into the TabView's order (only the tabs matching the filter) with the fewest moves, so its scroll position and selection survive.</summary>
     private void SyncTabList()
     {
-        var wanted = Tabs.TabItems.OfType<TabViewItem>()
+        var all = Tabs.TabItems.OfType<TabViewItem>()
             .Select(tab => _tabEntries.GetValueOrDefault(tab))
             .OfType<TabListEntry>()
             .ToList();
+        var wanted = all.Where(MatchesTabListFilter).ToList();
         _syncingTabList = true;
         try
         {
@@ -133,14 +137,60 @@ public sealed partial class MainWindow
             while (_tabListEntries.Count > wanted.Count) _tabListEntries.RemoveAt(_tabListEntries.Count - 1);
         }
         finally { _syncingTabList = false; }
-        TabListTitle.Text = $"Query windows ({wanted.Count})";
+        var filtering = _tabListFilter.Length > 0;
+        TabListTitle.Text = filtering ? $"Query windows ({wanted.Count} of {all.Count})" : $"Query windows ({all.Count})";
+        TabListEmptyHint.Text = $"No query windows match \u201C{_tabListFilter}\u201D.";
+        TabListEmptyHint.Visibility = filtering && wanted.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        // Dragging a filtered list can't say where the hidden tabs go, so reordering waits until the filter is cleared.
+        TabList.CanReorderItems = !filtering;
+        TabList.CanDragItems = !filtering;
         SyncTabListSelection();
+    }
+
+    private bool MatchesTabListFilter(TabListEntry entry)
+    {
+        if (_tabListFilter.Length == 0) return true;
+        bool Matches(string text) => text.Contains(_tabListFilter, StringComparison.OrdinalIgnoreCase);
+        return Matches(entry.Title) || Matches(entry.Detail) || Matches(entry.Query.Group.Name) || Matches(entry.Query.Description);
+    }
+
+    private void TabListSearch_TextChanged(object sender, TextChangedEventArgs e) =>
+        Debounce(ref _tabListSearchTimer, TabListSearch.Text, ApplyTabListSearch);
+
+    private void ApplyTabListSearch()
+    {
+        var filter = TabListSearch.Text.Trim();
+        if (filter == _tabListFilter) return;
+        _tabListFilter = filter;
+        SyncTabList();
+    }
+
+    private void TabListSearch_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key is VirtualKey.Enter or VirtualKey.Down) Flush(_tabListSearchTimer, ApplyTabListSearch);
+        switch (e.Key)
+        {
+            case VirtualKey.Escape when TabListSearch.Text.Length > 0:
+                TabListSearch.Text = "";
+                e.Handled = true;
+                break;
+            case VirtualKey.Enter when _tabListEntries.FirstOrDefault() is { } first:
+                Tabs.SelectedItem = first.Tab;
+                DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, first.Query.FocusEditor);
+                e.Handled = true;
+                break;
+            case VirtualKey.Down when _tabListEntries.Count > 0:
+                TabList.Focus(FocusState.Keyboard);
+                e.Handled = true;
+                break;
+        }
     }
 
     private void SyncTabListSelection()
     {
         var entry = Tabs.SelectedItem is TabViewItem tab ? _tabEntries.GetValueOrDefault(tab) : null;
-        foreach (var other in _tabListEntries) other.IsSelected = ReferenceEquals(other, entry);
+        foreach (var other in _tabEntries.Values) other.IsSelected = ReferenceEquals(other, entry);
+        if (entry != null && !_tabListEntries.Contains(entry)) entry = null;   // filtered out
         if (!ReferenceEquals(TabList.SelectedItem, entry))
         {
             _syncingTabList = true;

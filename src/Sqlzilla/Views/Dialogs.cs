@@ -352,6 +352,8 @@ public static class Dialogs
             ("Ctrl+Shift+F", "Search servers and databases"),
             ("Ctrl+R", "Show or hide the results pane"),
             ("Ctrl+W", "Close query window"),
+            ("Ctrl+Tab", "Next query window"),
+            ("Ctrl+Shift+Tab", "Previous query window"),
             ("Ctrl+C / Ctrl+Shift+C", "Copy grid rows (with headers)"),
         ];
         for (var i = 0; i < keys.Length; i++)

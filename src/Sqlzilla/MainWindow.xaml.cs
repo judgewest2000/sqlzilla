@@ -562,6 +562,7 @@ public sealed partial class MainWindow : Window
         query.StateChanged += (_, _) =>
         {
             UpdateTabHeader(entry);
+            if (_tabListFilter.Length > 0) SyncTabList();   // a rename or database change may change what matches
             if (ReferenceEquals(Tabs.SelectedItem, tab)) UpdateChrome();
             QueueSessionSave();
         };
@@ -670,6 +671,16 @@ public sealed partial class MainWindow : Window
             Add(new TextBlock { Text = "●", FontSize = 10, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(color) }, 3);
         tab.Header = header;
         tab.Background = new SolidColorBrush(GroupColors.WithAlpha(color, 0x30));
+        // The selected tab is drawn with this resource rather than Background; a stronger tint makes it stand out, as in the vertical list.
+        // The template reads it once, so later group colour changes update the same brush.
+        const string selectedKey = "TabViewItemHeaderBackgroundSelected";
+        var selectedBrush = tab.Resources.ContainsKey(selectedKey) ? tab.Resources[selectedKey] as SolidColorBrush : null;
+        if (selectedBrush == null)
+        {
+            selectedBrush = new SolidColorBrush();
+            tab.Resources[selectedKey] = selectedBrush;
+        }
+        selectedBrush.Color = GroupColors.WithAlpha(color, 0x70);
         ToolTipService.SetToolTip(tab, toolTip);
 
         entry.Title = query.Title;
@@ -828,6 +839,29 @@ public sealed partial class MainWindow : Window
     {
         args.Handled = true;
         if (Tabs.SelectedItem is TabViewItem tab) await CloseTabAsync(tab);
+    }
+
+    private void NextTabAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        SelectAdjacentTab(1);
+    }
+
+    private void PreviousTabAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        SelectAdjacentTab(-1);
+    }
+
+    /// <summary>Moves through the tabs in their shown order, wrapping round at either end, and puts the caret in the new tab's editor.</summary>
+    private void SelectAdjacentTab(int step)
+    {
+        var count = Tabs.TabItems.Count;
+        if (count < 2) return;
+        var next = ((Math.Max(0, Tabs.SelectedIndex) + step) % count + count) % count;
+        Tabs.SelectedIndex = next;
+        if (CurrentQuery is { } query)
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, query.FocusEditor);
     }
 
     private async void OpenAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
