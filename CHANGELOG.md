@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.6.14 (2026-12-01)
+
+- The **Open tabs** menu preview now shows up to five lines of each untitled query window's SQL, with separators between entries.
+
 ## 1.6.13 (2026-12-01)
 
 - The explorer's **Open tabs** menu labels untitled query windows by their first line of SQL instead of "SQLQuery39.sql" (files still show their file name).

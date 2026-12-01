@@ -74,14 +74,19 @@ public sealed partial class QueryTab : UserControl
     public bool IsDirty => Editor.Text != _savedText;
     public string Title => FilePath != null ? Path.GetFileName(FilePath) : _untitledName;
 
-    /// <summary>The first non-blank line of the query, for telling untitled windows apart in menus.</summary>
+    /// <summary>The first few non-blank lines of the query, for telling untitled windows apart in menus.</summary>
     public string Preview
     {
         get
         {
-            var line = Editor.Text.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0) ?? "";
-            const int max = 60;
-            return line.Length == 0 ? "(empty)" : line.Length > max ? line[..max].TrimEnd() + "…" : line;
+            const int maxLines = 5, maxLength = 80;
+            var lines = Editor.Text.Split('\n')
+                .Select(l => l.TrimEnd())
+                .Where(l => l.Trim().Length > 0)
+                .Take(maxLines)
+                .Select(l => l.Length > maxLength ? l[..maxLength].TrimEnd() + "…" : l)
+                .ToList();
+            return lines.Count == 0 ? "(empty)" : string.Join("\n", lines);
         }
     }
     public string Description => $"{Server.DisplayName} · {(Database.Length > 0 ? Database : "(default database)")}{(IsDirty ? " · unsaved" : "")}";

@@ -360,13 +360,21 @@ public sealed partial class MainWindow : Window
         }
         foreach (var (tab, query) in matches)
         {
-            // Untitled names (SQLQuery39.sql) mean nothing and the server is implied, so show the file name or the query's first line.
+            // Untitled names (SQLQuery39.sql) mean nothing and the server is implied, so show the file name or the start of the query.
             var label = query.FilePath != null ? query.Title : query.Preview;
-            var text = allDatabases ? $"{(query.Database.Length > 0 ? query.Database : "(default database)")} · {label}" : label;
-            if (query.IsDirty) text += " ●";
+            if (query.IsDirty)
+            {
+                var firstBreak = label.IndexOf('\n');
+                label = firstBreak < 0 ? label + " ●" : label.Insert(firstBreak, " ●");
+            }
+            var database = query.Database.Length > 0 ? query.Database : "(default database)";
+            var text = !allDatabases ? label
+                : label.Contains('\n') ? $"{database}\n{label}"
+                : $"{database} · {label}";
             var item = new MenuFlyoutItem { Text = text };
             ToolTipService.SetToolTip(item, query.Title);
             item.Click += (_, _) => Tabs.SelectedItem = tab;
+            if (sub.Items.Count > 0) sub.Items.Add(new MenuFlyoutSeparator());
             sub.Items.Add(item);
         }
         return sub;
