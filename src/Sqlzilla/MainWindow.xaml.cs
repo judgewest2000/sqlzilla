@@ -557,13 +557,15 @@ public sealed partial class MainWindow : Window
             VerticalContentAlignment = VerticalAlignment.Stretch,
             MaxWidth = TabMaxWidth,
         };
+        var entry = new TabListEntry(tab, query);
+        _tabEntries[tab] = entry;
         query.StateChanged += (_, _) =>
         {
-            UpdateTabHeader(tab, query);
+            UpdateTabHeader(entry);
             if (ReferenceEquals(Tabs.SelectedItem, tab)) UpdateChrome();
             QueueSessionSave();
         };
-        UpdateTabHeader(tab, query);
+        UpdateTabHeader(entry);
         tab.RightTapped += (_, e) =>
         {
             for (var d = e.OriginalSource as DependencyObject; d != null && d != tab; d = VisualTreeHelper.GetParent(d))
@@ -573,6 +575,7 @@ public sealed partial class MainWindow : Window
         };
         Tabs.TabItems.Add(tab);
         Tabs.SelectedItem = tab;
+        SyncTabList();
         UpdateWelcome();
         QueueSessionSave();
     }
@@ -582,6 +585,7 @@ public sealed partial class MainWindow : Window
     private void RestoreSession()
     {
         var state = _sessionStore.Load();
+        InitTabList(state);
         _restoring = true;
         try
         {
@@ -596,8 +600,16 @@ public sealed partial class MainWindow : Window
             }
         }
         finally { _restoring = false; }
-        if (Tabs.TabItems.Count > 0)
-            Tabs.SelectedIndex = Math.Clamp(state.SelectedIndex, 0, Tabs.TabItems.Count - 1);
+        if (Tabs.TabItems.Count == 0) return;
+        var selected = Tabs.TabItems[Math.Clamp(state.SelectedIndex, 0, Tabs.TabItems.Count - 1)];
+        Tabs.SelectedItem = selected;
+        // The TabView's internal list isn't loaded yet; when it loads it re-selects the last-added tab, so select again afterwards.
+        void Reselect(object sender, RoutedEventArgs e)
+        {
+            Tabs.Loaded -= Reselect;
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => Tabs.SelectedItem = selected);
+        }
+        Tabs.Loaded += Reselect;
     }
 
     /// <summary>Debounced so typing doesn't hammer the disk, but a crash loses at most a couple of seconds.</summary>
@@ -618,6 +630,8 @@ public sealed partial class MainWindow : Window
             {
                 Tabs = queries.Select(q => q.Query.ToSessionTab()).ToList(),
                 SelectedIndex = Math.Max(0, queries.FindIndex(q => ReferenceEquals(q.Tab, Tabs.SelectedItem))),
+                TabPosition = _tabPosition,
+                TabListWidth = CurrentTabListWidth,
             });
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
@@ -626,9 +640,13 @@ public sealed partial class MainWindow : Window
     /// <summary>A tab may take at most half the query area before its text is trimmed.</summary>
     private double TabMaxWidth => Tabs.ActualWidth > 0 ? Tabs.ActualWidth / 2 : double.PositiveInfinity;
 
-    private static void UpdateTabHeader(TabViewItem tab, QueryTab query)
+    private static void UpdateTabHeader(TabListEntry entry)
     {
+        var tab = entry.Tab;
+        var query = entry.Query;
         var color = GroupColors.Parse(query.Group.Color);
+        var detail = query.Database.Length > 0 ? $"{query.Server.TabName}.{query.Database}" : query.Server.TabName;
+        var toolTip = $"{query.Group.Name} · {query.Description}";
         // Tabs size to their content; when capped at TabMaxWidth the server/database text (star column) trims first.
         var header = new Grid { ColumnSpacing = 6 };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -644,7 +662,7 @@ public sealed partial class MainWindow : Window
         Add(new TextBlock { Text = query.Title, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis }, 1);
         Add(new TextBlock
         {
-            Text = query.Database.Length > 0 ? $"{query.Server.TabName}.{query.Database}" : query.Server.TabName,
+            Text = detail,
             FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
             Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
         }, 2);
@@ -652,11 +670,18 @@ public sealed partial class MainWindow : Window
             Add(new TextBlock { Text = "●", FontSize = 10, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(color) }, 3);
         tab.Header = header;
         tab.Background = new SolidColorBrush(GroupColors.WithAlpha(color, 0x30));
-        ToolTipService.SetToolTip(tab, $"{query.Group.Name} · {query.Description}");
+        ToolTipService.SetToolTip(tab, toolTip);
+
+        entry.Title = query.Title;
+        entry.Detail = detail;
+        entry.ToolTip = toolTip;
+        entry.Color = color;
+        entry.DirtyVisibility = query.IsDirty ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        SyncTabListSelection();
         UpdateChrome();
         QueueSessionSave();
     }
@@ -685,7 +710,7 @@ public sealed partial class MainWindow : Window
     private void UpdateWelcome()
     {
         var any = Tabs.TabItems.Count > 0;
-        Tabs.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
+        QueryArea.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
         Welcome.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
         UpdateChrome();
     }
@@ -706,6 +731,8 @@ public sealed partial class MainWindow : Window
             query.Close();
         }
         Tabs.TabItems.Remove(tab);
+        _tabEntries.Remove(tab);
+        SyncTabList();
         UpdateWelcome();
         ReclaimMemory();
         QueueSessionSave();
@@ -725,6 +752,8 @@ public sealed partial class MainWindow : Window
         menu.Items.Add(new MenuFlyoutSeparator());
         Add("Close all but this - No Verify", "\uE8BB", () => CloseTabsWithoutAsking(Tabs.TabItems.OfType<TabViewItem>().Where(t => t != tab)));
         Add("Close ALL Tabs - No Verify", "\uE8BB", () => CloseTabsWithoutAsking(Tabs.TabItems.OfType<TabViewItem>()));
+        menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(TabPositionSubMenu());
         return menu;
     }
 
@@ -735,7 +764,9 @@ public sealed partial class MainWindow : Window
         {
             if (tab.Content is QueryTab query) query.Close();
             Tabs.TabItems.Remove(tab);
+            _tabEntries.Remove(tab);
         }
+        SyncTabList();
         UpdateWelcome();
         ReclaimMemory();
         QueueSessionSave();

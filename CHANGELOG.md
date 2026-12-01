@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.6.8 (2026-12-01)
+
+- **Vertical tabs:** query windows can be listed down the **left** or **right** of the window instead of along the top, which makes lots of tabs much easier to find. Choose it from the new **Tab position** button at the end of the tab strip (or in the list's header), or right-click a tab › **Tab position**. The list shows each query's group colour, server and database and unsaved dot; click to switch, middle-click or × to close, drag to reorder, and drag its edge to resize. The position and width are remembered.
+- On restart Sqlzilla now reopens on the query window you had selected, rather than the last one.
+
 ## 1.6.7 (2026-11-30)
 
 - The server context menu now says **Edit server connection…** and **Delete server connection**, and the delete confirmation makes clear that only the saved connection is removed, not the server itself.
