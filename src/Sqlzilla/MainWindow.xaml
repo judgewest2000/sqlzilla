@@ -169,9 +169,12 @@
                                     </Grid.ColumnDefinitions>
                                     <Border Width="10" Height="10" CornerRadius="5" Background="{x:Bind Swatch, Mode=OneWay}" VerticalAlignment="Center" />
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                        <TextBlock Text="{x:Bind Title, Mode=OneWay}" FontWeight="{x:Bind TitleWeight, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Text="{x:Bind Detail, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                        <TextBlock Text="{x:Bind DatabaseName, Mode=OneWay}" FontWeight="{x:Bind TitleWeight, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{x:Bind ServerName, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis"
                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock Text="{x:Bind FileName, Mode=OneWay}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                                   Visibility="{x:Bind FileVisibility, Mode=OneWay}"
+                                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                                     </StackPanel>
                                     <TextBlock Grid.Column="2" Text="●" FontSize="10" VerticalAlignment="Center"
                                                Foreground="{x:Bind Swatch, Mode=OneWay}" Visibility="{x:Bind DirtyVisibility, Mode=OneWay}" />

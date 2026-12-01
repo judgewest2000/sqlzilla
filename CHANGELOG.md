@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.6.11 (2026-12-01)
+
+- The left/right tab list now leads with the **database** name (bold) and the **server** underneath, dropping the untitled "SQLQuery35.sql" names. Query windows opened from (or saved to) a file add a third line with the file name.
+
 ## 1.6.10 (2026-12-01)
 
 - Fixed **Ctrl+Tab** / **Ctrl+Shift+Tab** with tabs on the left or right: they could fail to move, or crash Sqlzilla when going past the last tab.

@@ -685,6 +685,9 @@ public sealed partial class MainWindow : Window
 
         entry.Title = query.Title;
         entry.Detail = detail;
+        entry.DatabaseName = query.Database.Length > 0 ? query.Database : "(default database)";
+        entry.ServerName = query.Server.TabName;
+        entry.FileName = query.FilePath != null ? query.Title : "";
         entry.ToolTip = toolTip;
         entry.Color = color;
         entry.DirtyVisibility = query.IsDirty ? Visibility.Visible : Visibility.Collapsed;

@@ -13,6 +13,9 @@ public sealed class TabListEntry : ObservableObject
     private string _title = "";
     private string _detail = "";
     private string _toolTip = "";
+    private string _databaseName = "";
+    private string _serverName = "";
+    private string _fileName = "";
     private Color _color;
     private bool _isSelected;
     private Visibility _dirtyVisibility = Visibility.Collapsed;
@@ -29,6 +32,21 @@ public sealed class TabListEntry : ObservableObject
     public string Title { get => _title; set => SetProperty(ref _title, value); }
     public string Detail { get => _detail; set => SetProperty(ref _detail, value); }
     public string ToolTip { get => _toolTip; set => SetProperty(ref _toolTip, value); }
+    public string DatabaseName { get => _databaseName; set => SetProperty(ref _databaseName, value); }
+    public string ServerName { get => _serverName; set => SetProperty(ref _serverName, value); }
+
+    /// <summary>Only shown when the query window is backed by a file on disk; untitled names (SQLQuery35.sql) add nothing.</summary>
+    public string FileName
+    {
+        get => _fileName;
+        set
+        {
+            if (!SetProperty(ref _fileName, value)) return;
+            OnPropertyChanged(nameof(FileVisibility));
+        }
+    }
+
+    public Visibility FileVisibility => _fileName.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     public Visibility DirtyVisibility { get => _dirtyVisibility; set => SetProperty(ref _dirtyVisibility, value); }
 
     /// <summary>The server group's colour.</summary>
