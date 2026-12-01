@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.6.13 (2026-12-01)
+
+- The explorer's **Open tabs** menu labels untitled query windows by their first line of SQL instead of "SQLQuery39.sql" (files still show their file name).
+
 ## 1.6.12 (2026-12-01)
 
 - Tabs on top follow suit: each tab shows the **database** (bold) then the **server**, with the file name added only for query windows opened from (or saved to) a file.

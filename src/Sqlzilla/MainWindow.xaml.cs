@@ -360,9 +360,12 @@ public sealed partial class MainWindow : Window
         }
         foreach (var (tab, query) in matches)
         {
-            var text = allDatabases && query.Database.Length > 0 ? $"{query.Title}  ({query.Database})" : query.Title;
+            // Untitled names (SQLQuery39.sql) mean nothing and the server is implied, so show the file name or the query's first line.
+            var label = query.FilePath != null ? query.Title : query.Preview;
+            var text = allDatabases ? $"{(query.Database.Length > 0 ? query.Database : "(default database)")} · {label}" : label;
             if (query.IsDirty) text += " ●";
             var item = new MenuFlyoutItem { Text = text };
+            ToolTipService.SetToolTip(item, query.Title);
             item.Click += (_, _) => Tabs.SelectedItem = tab;
             sub.Items.Add(item);
         }
