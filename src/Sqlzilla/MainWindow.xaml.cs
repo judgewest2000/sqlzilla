@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Runtime;
+using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
@@ -648,11 +649,15 @@ public sealed partial class MainWindow : Window
         var color = GroupColors.Parse(query.Group.Color);
         var detail = query.Database.Length > 0 ? $"{query.Server.TabName}.{query.Database}" : query.Server.TabName;
         var toolTip = $"{query.Group.Name} · {query.Description}";
-        // Tabs size to their content; when capped at TabMaxWidth the server/database text (star column) trims first.
+        var databaseName = query.Database.Length > 0 ? query.Database : "(default database)";
+        var fileName = query.FilePath != null ? query.Title : "";
+        // Database, then server, then (only for files on disk) the file name, as in the vertical list.
+        // Tabs size to their content; when capped at TabMaxWidth the server text (star column) trims first.
         var header = new Grid { ColumnSpacing = 6 };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         void Add(FrameworkElement e, int column) { Grid.SetColumn(e, column); header.Children.Add(e); }
         Add(new Border
@@ -660,15 +665,26 @@ public sealed partial class MainWindow : Window
             Width = 10, Height = 10, CornerRadius = new CornerRadius(5),
             Background = new SolidColorBrush(color), VerticalAlignment = VerticalAlignment.Center,
         }, 0);
-        Add(new TextBlock { Text = query.Title, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis }, 1);
         Add(new TextBlock
         {
-            Text = detail,
+            Text = databaseName, FontWeight = FontWeights.SemiBold,
+            VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+        }, 1);
+        Add(new TextBlock
+        {
+            Text = query.Server.TabName,
             FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
             Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
         }, 2);
+        if (fileName.Length > 0)
+            Add(new TextBlock
+            {
+                Text = fileName,
+                FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+                Foreground = (Brush)Application.Current.Resources["TextFillColorTertiaryBrush"],
+            }, 3);
         if (query.IsDirty)
-            Add(new TextBlock { Text = "●", FontSize = 10, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(color) }, 3);
+            Add(new TextBlock { Text = "●", FontSize = 10, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(color) }, 4);
         tab.Header = header;
         tab.Background = new SolidColorBrush(GroupColors.WithAlpha(color, 0x30));
         // The selected tab is drawn with this resource rather than Background; a stronger tint makes it stand out, as in the vertical list.
@@ -685,9 +701,9 @@ public sealed partial class MainWindow : Window
 
         entry.Title = query.Title;
         entry.Detail = detail;
-        entry.DatabaseName = query.Database.Length > 0 ? query.Database : "(default database)";
+        entry.DatabaseName = databaseName;
         entry.ServerName = query.Server.TabName;
-        entry.FileName = query.FilePath != null ? query.Title : "";
+        entry.FileName = fileName;
         entry.ToolTip = toolTip;
         entry.Color = color;
         entry.DirtyVisibility = query.IsDirty ? Visibility.Visible : Visibility.Collapsed;

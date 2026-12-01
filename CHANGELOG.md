@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.6.12 (2026-12-01)
+
+- Tabs on top follow suit: each tab shows the **database** (bold) then the **server**, with the file name added only for query windows opened from (or saved to) a file.
+
 ## 1.6.11 (2026-12-01)
 
 - The left/right tab list now leads with the **database** name (bold) and the **server** underneath, dropping the untitled "SQLQuery35.sql" names. Query windows opened from (or saved to) a file add a third line with the file name.
