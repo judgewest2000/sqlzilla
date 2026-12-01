@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.6.10 (2026-12-01)
+
+- Fixed **Ctrl+Tab** / **Ctrl+Shift+Tab** with tabs on the left or right: they could fail to move, or crash Sqlzilla when going past the last tab.
+
 ## 1.6.9 (2026-12-01)
 
 - The left/right tab list has a **filter** box, like the server search: type to narrow the list by query name, server, database or group (try "unsaved"). Enter switches to the first match and Esc clears.

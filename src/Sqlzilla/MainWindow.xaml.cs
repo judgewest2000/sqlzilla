@@ -841,16 +841,23 @@ public sealed partial class MainWindow : Window
         if (Tabs.SelectedItem is TabViewItem tab) await CloseTabAsync(tab);
     }
 
-    private void NextTabAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    /// <summary>
+    /// Ctrl+Tab / Ctrl+Shift+Tab are caught here, before TabView's own built-in handling of the same keys,
+    /// which only steps through focusable tab headers - none when the strip is hidden for the side list.
+    /// </summary>
+    private void Root_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        args.Handled = true;
-        SelectAdjacentTab(1);
+        if (e.Key != Windows.System.VirtualKey.Tab) return;
+        if (!IsKeyDown(Windows.System.VirtualKey.Control)) return;
+        e.Handled = true;
+        var step = IsKeyDown(Windows.System.VirtualKey.Shift) ? -1 : 1;
+        SelectAdjacentTab(step);
     }
 
-    private void PreviousTabAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    private static bool IsKeyDown(Windows.System.VirtualKey key)
     {
-        args.Handled = true;
-        SelectAdjacentTab(-1);
+        var state = Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(key);
+        return state.HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
     }
 
     /// <summary>Moves through the tabs in their shown order, wrapping round at either end, and puts the caret in the new tab's editor.</summary>
@@ -859,9 +866,13 @@ public sealed partial class MainWindow : Window
         var count = Tabs.TabItems.Count;
         if (count < 2) return;
         var next = ((Math.Max(0, Tabs.SelectedIndex) + step) % count + count) % count;
-        Tabs.SelectedIndex = next;
-        if (CurrentQuery is { } query)
-            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, query.FocusEditor);
+        if (Tabs.TabItems[next] is not TabViewItem tab) return;
+        Tabs.SelectedItem = tab;
+        if (tab.Content is QueryTab query)
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                if (ReferenceEquals(Tabs.SelectedItem, tab) && query.IsLoaded) query.FocusEditor();
+            });
     }
 
     private async void OpenAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)

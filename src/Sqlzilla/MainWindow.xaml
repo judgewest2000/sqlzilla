@@ -8,7 +8,7 @@
         <MicaBackdrop />
     </Window.SystemBackdrop>
 
-    <Grid x:Name="Root">
+    <Grid x:Name="Root" PreviewKeyDown="Root_PreviewKeyDown">
         <Grid.Resources>
             <DataTemplate x:Key="ExplorerItemTemplate" x:DataType="views:ExplorerEntry">
                 <TreeViewItem ItemsSource="{x:Bind Children}" IsExpanded="{x:Bind IsExpanded, Mode=OneWay}"
@@ -31,8 +31,6 @@
             <KeyboardAccelerator Modifiers="Control" Key="N" Invoked="NewQueryAccelerator_Invoked" />
             <KeyboardAccelerator Modifiers="Control" Key="T" Invoked="NewQueryAccelerator_Invoked" />
             <KeyboardAccelerator Modifiers="Control" Key="W" Invoked="CloseTabAccelerator_Invoked" />
-            <KeyboardAccelerator Modifiers="Control" Key="Tab" Invoked="NextTabAccelerator_Invoked" />
-            <KeyboardAccelerator Modifiers="Control,Shift" Key="Tab" Invoked="PreviousTabAccelerator_Invoked" />
             <KeyboardAccelerator Modifiers="Control" Key="O" Invoked="OpenAccelerator_Invoked" />
             <KeyboardAccelerator Modifiers="Control,Shift" Key="F" Invoked="SearchAccelerator_Invoked" />
             <KeyboardAccelerator Modifiers="Control" Key="S" Invoked="SaveAccelerator_Invoked" />
