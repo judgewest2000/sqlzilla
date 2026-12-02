@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.6.18 (2026-12-02)
+
+- New, simpler app icon (just the table and prompt), so it's easier to pick out on the taskbar and at small sizes.
+
 ## 1.6.17 (2026-12-02)
 
 - Right-click a tab → **Duplicate** opens a copy next to it: same server, database and SQL (as a new unsaved window), and the name with "(copy)" if it has one.
