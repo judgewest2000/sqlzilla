@@ -723,6 +723,15 @@ public sealed partial class QueryTab : UserControl
 
     public void FocusEditor() => Editor.FocusEditor();
 
+    /// <summary>A new untitled window on the same server and database with the same (unsaved) text, plus a copy of the name.</summary>
+    public QueryTab Duplicate()
+    {
+        var copy = new QueryTab(Group, Server, Database);
+        copy.Restore(new SessionTab { ServerId = Server.Id, Database = Database, Text = Editor.Text, IsDirty = Editor.Text.Length > 0 });
+        if (Name.Length > 0) copy.Name = $"{Name} (copy)";
+        return copy;
+    }
+
     /// <summary>Cancels any running query, closes the connection and releases the native editor.</summary>
     public void Close()
     {

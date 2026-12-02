@@ -576,7 +576,7 @@ public sealed partial class MainWindow : Window
 
     private void Tabs_AddTabButtonClick(TabView sender, object args) => NewQuery();
 
-    private void AddTab(QueryTab query)
+    private void AddTab(QueryTab query, TabViewItem? after = null)
     {
         var tab = new TabViewItem
         {
@@ -603,7 +603,9 @@ public sealed partial class MainWindow : Window
             e.Handled = true;
             TabContextMenu(tab).ShowAt(tab, new FlyoutShowOptions { Position = e.GetPosition(tab) });
         };
-        Tabs.TabItems.Add(tab);
+        var at = after != null ? Tabs.TabItems.IndexOf(after) : -1;
+        if (at >= 0) Tabs.TabItems.Insert(at + 1, tab);
+        else Tabs.TabItems.Add(tab);
         Tabs.SelectedItem = tab;
         SyncTabList();
         UpdateWelcome();
@@ -819,6 +821,8 @@ public sealed partial class MainWindow : Window
             menu.Items.Add(item);
         }
         Add("Close", "\uE711", () => _ = CloseTabAsync(tab));
+        if (tab.Content is QueryTab source)
+            Add("Duplicate", "\uE8C8", () => AddTab(source.Duplicate(), after: tab));
         if (_tabEntries.GetValueOrDefault(tab) is { } entry)
         {
             menu.Items.Add(new MenuFlyoutSeparator());

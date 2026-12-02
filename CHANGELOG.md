@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.6.17 (2026-12-02)
+
+- Right-click a tab → **Duplicate** opens a copy next to it: same server, database and SQL (as a new unsaved window), and the name with "(copy)" if it has one.
+
 ## 1.6.16 (2026-12-02)
 
 - New tab position, **Tabs below the servers**: the query window list sits in its own panel under the server explorer, leaving the full width for the editor. Drag the bar between them to resize (double-click resets); the height is remembered.
