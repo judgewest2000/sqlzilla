@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.6.15 (2026-12-02)
+
+- **Name a query window** to tell apart several on the same database: right-click a tab → **Set name** / **Change name** (or the pencil on a vertical tab) and type in place; Enter keeps it, Esc cancels. Names show on the tab, in the title bar and the explorer's Open tabs menu, and the tab filter matches them. They're temporary: closing the tab forgets the name.
+- The explorer shows a **bubble with the number of open query windows** on each server and database. A server counts every window on that connection, and its Open tabs menu now lists them all.
+
 ## 1.6.14 (2026-12-01)
 
 - The **Open tabs** menu preview now shows up to five lines of each untitled query window's SQL, with separators between entries.

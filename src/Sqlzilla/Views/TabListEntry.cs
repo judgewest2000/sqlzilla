@@ -16,6 +16,10 @@ public sealed class TabListEntry : ObservableObject
     private string _databaseName = "";
     private string _serverName = "";
     private string _fileName = "";
+    private string _name = "";
+    private string _editName = "";
+    private bool _isEditingName;
+    private bool _isHovered;
     private Color _color;
     private bool _isSelected;
     private Visibility _dirtyVisibility = Visibility.Collapsed;
@@ -49,6 +53,46 @@ public sealed class TabListEntry : ObservableObject
     public Visibility FileVisibility => _fileName.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     public Visibility DirtyVisibility { get => _dirtyVisibility; set => SetProperty(ref _dirtyVisibility, value); }
 
+    /// <summary>The user's own label for this window (see <see cref="QueryTab.Name"/>); shown as the top line when set.</summary>
+    public string Name
+    {
+        get => _name;
+        set
+        {
+            if (!SetProperty(ref _name, value)) return;
+            OnPropertyChanged(nameof(NameVisibility));
+            OnPropertyChanged(nameof(RenameToolTip));
+        }
+    }
+
+    /// <summary>True while the inline name box is showing.</summary>
+    public bool IsEditingName
+    {
+        get => _isEditingName;
+        set
+        {
+            if (!SetProperty(ref _isEditingName, value)) return;
+            OnPropertyChanged(nameof(NameVisibility));
+        }
+    }
+
+    /// <summary>The text in the inline name box; only applied to <see cref="QueryTab.Name"/> on Enter or losing focus.</summary>
+    public string EditName { get => _editName; set => SetProperty(ref _editName, value); }
+
+    public bool IsHovered
+    {
+        get => _isHovered;
+        set
+        {
+            if (!SetProperty(ref _isHovered, value)) return;
+            OnPropertyChanged(nameof(RenameButtonVisibility));
+        }
+    }
+
+    public Visibility NameVisibility => _name.Length > 0 && !_isEditingName ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility RenameButtonVisibility => _isHovered || _isSelected ? Visibility.Visible : Visibility.Collapsed;
+    public string RenameToolTip => _name.Length > 0 ? "Change name" : "Set name";
+
     /// <summary>The server group's colour.</summary>
     public Color Color
     {
@@ -70,6 +114,7 @@ public sealed class TabListEntry : ObservableObject
             if (!SetProperty(ref _isSelected, value)) return;
             OnPropertyChanged(nameof(Background));
             OnPropertyChanged(nameof(TitleWeight));
+            OnPropertyChanged(nameof(RenameButtonVisibility));
         }
     }
 

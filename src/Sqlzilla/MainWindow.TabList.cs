@@ -63,6 +63,7 @@ public sealed partial class MainWindow
 
     private void ApplyTabPosition()
     {
+        foreach (var editing in _tabEntries.Values.Where(e => e.IsEditingName).ToList()) CommitRenameTab(editing);
         foreach (var column in new[] { LeftTabListColumn, RightTabListColumn })
         {
             column.MinWidth = 0;
@@ -145,13 +146,103 @@ public sealed partial class MainWindow
         TabList.CanReorderItems = !filtering;
         TabList.CanDragItems = !filtering;
         SyncTabListSelection();
+        UpdateOpenCounts();
     }
 
     private bool MatchesTabListFilter(TabListEntry entry)
     {
         if (_tabListFilter.Length == 0) return true;
         bool Matches(string text) => text.Contains(_tabListFilter, StringComparison.OrdinalIgnoreCase);
-        return Matches(entry.Title) || Matches(entry.Detail) || Matches(entry.Query.Group.Name) || Matches(entry.Query.Description);
+        return Matches(entry.Title) || Matches(entry.Detail) || Matches(entry.Query.Name) || Matches(entry.Query.Group.Name) || Matches(entry.Query.Description);
+    }
+
+    // ------------------------------------------------------------------ naming (a temporary label to tell windows on the same database apart)
+
+    /// <summary>Opens the inline name box: on the top line of the entry in the vertical list, or in the tab header with tabs on top.</summary>
+    private void StartRenameTab(TabListEntry entry)
+    {
+        foreach (var other in _tabEntries.Values.Where(e => e.IsEditingName && !ReferenceEquals(e, entry))) CommitRenameTab(other);
+        Tabs.SelectedItem = entry.Tab;
+        entry.EditName = entry.Query.Name;
+        entry.IsEditingName = true;
+        if (IsVerticalTabs) TabList.ScrollIntoView(entry);
+        else UpdateTabHeader(entry);
+    }
+
+    private void CommitRenameTab(TabListEntry entry)
+    {
+        if (!entry.IsEditingName) return;
+        entry.IsEditingName = false;
+        entry.Query.Name = entry.EditName;   // raises StateChanged when it changes, which redraws the header
+        UpdateTabHeader(entry);
+    }
+
+    private void CancelRenameTab(TabListEntry entry)
+    {
+        if (!entry.IsEditingName) return;
+        entry.IsEditingName = false;
+        UpdateTabHeader(entry);
+    }
+
+    private TextBox TopTabNameBox(TabListEntry entry)
+    {
+        var box = new TextBox
+        {
+            Text = entry.EditName, PlaceholderText = "Name this window", MinWidth = 140, MinHeight = 0, Padding = new Thickness(6, 2, 6, 2),
+            VerticalAlignment = VerticalAlignment.Center, DataContext = entry,
+        };
+        box.TextChanged += (_, _) => entry.EditName = box.Text;
+        box.Loaded += TabNameBox_Loaded;
+        box.KeyDown += TabNameBox_KeyDown;
+        box.LostFocus += TabNameBox_LostFocus;
+        return box;
+    }
+
+    private void TabNameBox_Loaded(object sender, RoutedEventArgs e)
+    {
+        var box = (TextBox)sender;
+        box.Focus(FocusState.Programmatic);
+        box.SelectAll();
+    }
+
+    private void TabNameBox_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (EntryOf(sender) is not { } entry) return;
+        switch (e.Key)
+        {
+            case VirtualKey.Enter:
+                CommitRenameTab(entry);
+                entry.Query.FocusEditor();
+                e.Handled = true;
+                break;
+            case VirtualKey.Escape:
+                CancelRenameTab(entry);
+                entry.Query.FocusEditor();
+                e.Handled = true;
+                break;
+        }
+    }
+
+    private void TabNameBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (EntryOf(sender) is { } entry) CommitRenameTab(entry);
+    }
+
+    private void TabListRename_Click(object sender, RoutedEventArgs e)
+    {
+        if (EntryOf(sender) is not { } entry) return;
+        if (entry.IsEditingName) CommitRenameTab(entry);
+        else StartRenameTab(entry);
+    }
+
+    private void TabListItem_PointerEntered(object sender, PointerRoutedEventArgs e)
+    {
+        if (EntryOf(sender) is { } entry) entry.IsHovered = true;
+    }
+
+    private void TabListItem_PointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        if (EntryOf(sender) is { } entry) entry.IsHovered = false;
     }
 
     private void TabListSearch_TextChanged(object sender, TextChangedEventArgs e) =>

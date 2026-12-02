@@ -193,11 +193,26 @@ public sealed partial class MainWindow : Window
             groupEntry.IsExpanded = searching || expandGroups || expanded.Contains(g.Id);
             result.Add(groupEntry);
         }
+        SetOpenCounts(result);
         return result;
     }
 
     private static IEnumerable<ExplorerEntry> Flatten(IEnumerable<ExplorerEntry> entries) =>
         entries.SelectMany(e => new[] { e }.Concat(Flatten(e.Children)));
+
+    /// <summary>A server row covers every query window on that connection (whatever database it has switched to); a database row just that database.</summary>
+    private static bool IsOpenOn(QueryTab query, ExplorerEntry entry) =>
+        entry.Kind is ExplorerEntryKind.Server or ExplorerEntryKind.Database
+        && query.Server.Id == entry.Server!.Id
+        && (entry.Kind == ExplorerEntryKind.Server || string.Equals(query.Database, entry.TargetDatabase, StringComparison.OrdinalIgnoreCase));
+
+    private void SetOpenCounts(IEnumerable<ExplorerEntry> entries)
+    {
+        var queries = OpenQueries.Select(q => q.Query).ToList();
+        foreach (var entry in Flatten(entries)) entry.OpenCount = queries.Count(q => IsOpenOn(q, entry));
+    }
+
+    private void UpdateOpenCounts() => SetOpenCounts(RootEntries);
 
     private ExplorerEntry? FindEntry(string id) => Flatten(RootEntries).FirstOrDefault(e => e.Id == id);
 
@@ -223,6 +238,7 @@ public sealed partial class MainWindow : Window
             var databases = await Task.Run(() => ConnectionFactory.ListDatabasesAsync(server, serverEntry.Group.IsReadOnly, CancellationToken.None));
             _databaseCache[server.Id] = databases;
             FillDatabases(serverEntry, databases);
+            SetOpenCounts(serverEntry.Children);
         }
         catch (Exception ex)
         {
@@ -342,15 +358,14 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Lists the open query windows for a database (or, for a server with a database list, every database on it); picking one selects that tab.
+    /// Lists the open query windows for a database (or, for a server, every window on that connection); picking one selects that tab.
     /// </summary>
     private MenuFlyoutItemBase OpenTabsSubMenu(ExplorerEntry entry)
     {
-        var allDatabases = entry.Kind == ExplorerEntryKind.Server && !entry.Server!.HasDatabase;
-        var matches = OpenQueries
-            .Where(q => q.Query.Server.Id == entry.Server!.Id)
-            .Where(q => allDatabases || string.Equals(q.Query.Database, entry.TargetDatabase, StringComparison.OrdinalIgnoreCase))
-            .ToList();
+        var matches = OpenQueries.Where(q => IsOpenOn(q.Query, entry)).ToList();
+        // Under a server, say which database each window is on unless they're all on the one it's pinned to.
+        var allDatabases = entry.Kind == ExplorerEntryKind.Server
+            && (!entry.Server!.HasDatabase || matches.Any(q => !string.Equals(q.Query.Database, entry.TargetDatabase, StringComparison.OrdinalIgnoreCase)));
 
         var sub = new MenuFlyoutSubItem { Text = $"Open tabs ({matches.Count})", Icon = new FontIcon { Glyph = "\uE737" } };
         if (matches.Count == 0)
@@ -362,6 +377,7 @@ public sealed partial class MainWindow : Window
         {
             // Untitled names (SQLQuery39.sql) mean nothing and the server is implied, so show the file name or the start of the query.
             var label = query.FilePath != null ? query.Title : query.Preview;
+            if (query.Name.Length > 0) label = $"{query.Name}\n{label}";
             if (query.IsDirty)
             {
                 var firstBreak = label.IndexOf('\n');
@@ -574,6 +590,7 @@ public sealed partial class MainWindow : Window
         query.StateChanged += (_, _) =>
         {
             UpdateTabHeader(entry);
+            UpdateOpenCounts();   // the window may have switched database
             if (_tabListFilter.Length > 0) SyncTabList();   // a rename or database change may change what matches
             if (ReferenceEquals(Tabs.SelectedItem, tab)) UpdateChrome();
             QueueSessionSave();
@@ -653,18 +670,19 @@ public sealed partial class MainWindow : Window
     /// <summary>A tab may take at most half the query area before its text is trimmed.</summary>
     private double TabMaxWidth => Tabs.ActualWidth > 0 ? Tabs.ActualWidth / 2 : double.PositiveInfinity;
 
-    private static void UpdateTabHeader(TabListEntry entry)
+    private void UpdateTabHeader(TabListEntry entry)
     {
         var tab = entry.Tab;
         var query = entry.Query;
         var color = GroupColors.Parse(query.Group.Color);
         var detail = query.Database.Length > 0 ? $"{query.Server.TabName}.{query.Database}" : query.Server.TabName;
-        var toolTip = $"{query.Group.Name} · {query.Description}";
+        var toolTip = $"{(query.Name.Length > 0 ? query.Name + " · " : "")}{query.Group.Name} · {query.Description}";
         var databaseName = query.Database.Length > 0 ? query.Database : "(default database)";
         var fileName = query.FilePath != null ? query.Title : "";
-        // Database, then server, then (only for files on disk) the file name, as in the vertical list.
+        // The user's name (or the box to type it), database, server, then (only for files on disk) the file name, as in the vertical list.
         // Tabs size to their content; when capped at TabMaxWidth the server text (star column) trims first.
         var header = new Grid { ColumnSpacing = 6 };
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -676,26 +694,34 @@ public sealed partial class MainWindow : Window
             Width = 10, Height = 10, CornerRadius = new CornerRadius(5),
             Background = new SolidColorBrush(color), VerticalAlignment = VerticalAlignment.Center,
         }, 0);
+        if (entry.IsEditingName && !IsVerticalTabs)
+            Add(TopTabNameBox(entry), 1);
+        else if (query.Name.Length > 0)
+            Add(new TextBlock
+            {
+                Text = query.Name, FontWeight = FontWeights.Bold,
+                VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+            }, 1);
         Add(new TextBlock
         {
-            Text = databaseName, FontWeight = FontWeights.SemiBold,
+            Text = databaseName, FontWeight = query.Name.Length > 0 ? FontWeights.Normal : FontWeights.SemiBold,
             VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
-        }, 1);
+        }, 2);
         Add(new TextBlock
         {
             Text = query.Server.TabName,
             FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
             Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
-        }, 2);
+        }, 3);
         if (fileName.Length > 0)
             Add(new TextBlock
             {
                 Text = fileName,
                 FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
                 Foreground = (Brush)Application.Current.Resources["TextFillColorTertiaryBrush"],
-            }, 3);
+            }, 4);
         if (query.IsDirty)
-            Add(new TextBlock { Text = "●", FontSize = 10, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(color) }, 4);
+            Add(new TextBlock { Text = "●", FontSize = 10, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(color) }, 5);
         tab.Header = header;
         tab.Background = new SolidColorBrush(GroupColors.WithAlpha(color, 0x30));
         // The selected tab is drawn with this resource rather than Background; a stronger tint makes it stand out, as in the vertical list.
@@ -715,6 +741,7 @@ public sealed partial class MainWindow : Window
         entry.DatabaseName = databaseName;
         entry.ServerName = query.Server.TabName;
         entry.FileName = fileName;
+        entry.Name = query.Name;
         entry.ToolTip = toolTip;
         entry.Color = color;
         entry.DirtyVisibility = query.IsDirty ? Visibility.Visible : Visibility.Collapsed;
@@ -744,8 +771,9 @@ public sealed partial class MainWindow : Window
         TitleGroupText.Foreground = new SolidColorBrush(GroupColors.ContrastText(color));
         TitleGroupText.Text = query.Group.LabelWithReadOnly.ToUpperInvariant();
         TitleGroupBadge.Visibility = Visibility.Visible;
-        TitleContext.Text = $"{query.Title} — {query.Description}";
-        Title = $"{query.Title} - {query.Server.DisplayName} - Sqlzilla";
+        var name = query.Name.Length > 0 ? $"{query.Name} — " : "";
+        TitleContext.Text = $"{name}{query.Title} — {query.Description}";
+        Title = $"{name}{query.Title} - {query.Server.DisplayName} - Sqlzilla";
     }
 
     private void UpdateWelcome()
@@ -790,6 +818,13 @@ public sealed partial class MainWindow : Window
             menu.Items.Add(item);
         }
         Add("Close", "\uE711", () => _ = CloseTabAsync(tab));
+        if (_tabEntries.GetValueOrDefault(tab) is { } entry)
+        {
+            menu.Items.Add(new MenuFlyoutSeparator());
+            var named = entry.Query.Name.Length > 0;
+            Add(named ? "Change name" : "Set name", "\uE70F", () => StartRenameTab(entry));
+            if (named) Add("Clear name", "\uE894", () => entry.Query.Name = "");
+        }
         menu.Items.Add(new MenuFlyoutSeparator());
         Add("Close all but this - No Verify", "\uE8BB", () => CloseTabsWithoutAsking(Tabs.TabItems.OfType<TabViewItem>().Where(t => t != tab)));
         Add("Close ALL Tabs - No Verify", "\uE8BB", () => CloseTabsWithoutAsking(Tabs.TabItems.OfType<TabViewItem>()));

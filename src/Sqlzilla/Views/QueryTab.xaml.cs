@@ -74,6 +74,20 @@ public sealed partial class QueryTab : UserControl
     public bool IsDirty => Editor.Text != _savedText;
     public string Title => FilePath != null ? Path.GetFileName(FilePath) : _untitledName;
 
+    /// <summary>Optional label the user gives this window to tell it apart; deliberately not saved, so it goes with the tab.</summary>
+    public string Name
+    {
+        get => _name;
+        set
+        {
+            value = value.Trim();
+            if (value == _name) return;
+            _name = value;
+            StateChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+    private string _name = "";
+
     /// <summary>The first few non-blank lines of the query, for telling untitled windows apart in menus.</summary>
     public string Preview
     {

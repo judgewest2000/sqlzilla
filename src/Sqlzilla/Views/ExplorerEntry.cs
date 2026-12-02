@@ -66,6 +66,24 @@ public sealed class ExplorerEntry : ObservableObject
         set => SetProperty(ref _isExpanded, value);
     }
 
+    /// <summary>How many query windows are open on this server/database; shown as a bubble when non-zero.</summary>
+    public int OpenCount
+    {
+        get => _openCount;
+        set
+        {
+            if (!SetProperty(ref _openCount, value)) return;
+            OnPropertyChanged(nameof(OpenCountText));
+            OnPropertyChanged(nameof(OpenCountVisibility));
+            OnPropertyChanged(nameof(OpenCountToolTip));
+        }
+    }
+    private int _openCount;
+
+    public string OpenCountText => _openCount > 99 ? "99+" : _openCount.ToString();
+    public Visibility OpenCountVisibility => _openCount > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public string OpenCountToolTip => _openCount == 1 ? "1 open query window" : $"{_openCount} open query windows";
+
     /// <summary>A server with a database, or a database under a server: opening it starts a query window.</summary>
     public bool IsQueryTarget => Kind == ExplorerEntryKind.Database || (Kind == ExplorerEntryKind.Server && Server!.HasDatabase);
 
@@ -90,6 +108,7 @@ public sealed class ExplorerEntry : ObservableObject
     public Windows.UI.Text.FontWeight LabelWeight => Kind == ExplorerEntryKind.Group ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal;
 
     public Brush GroupBrush => GroupColors.Brush(Group.Color);
+    public Brush BadgeTextBrush => new SolidColorBrush(GroupColors.ContrastText(GroupColors.Parse(Group.Color)));
 
     public override string ToString() => Label;
 
