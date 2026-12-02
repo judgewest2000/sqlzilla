@@ -12,15 +12,13 @@
         <Grid.Resources>
             <DataTemplate x:Key="ExplorerItemTemplate" x:DataType="views:ExplorerEntry">
                 <TreeViewItem ItemsSource="{x:Bind Children}" IsExpanded="{x:Bind IsExpanded, Mode=OneWay}"
-                              HasUnrealizedChildren="False" ToolTipService.ToolTip="{x:Bind Label, Mode=OneWay}">
+                              HasUnrealizedChildren="False" ToolTipService.ToolTip="{x:Bind ToolTip, Mode=OneWay}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Border Width="14" Height="14" CornerRadius="4" Background="{x:Bind GroupBrush}" VerticalAlignment="Center"
                                 Visibility="{x:Bind SwatchVisibility}" />
                         <FontIcon Glyph="{x:Bind Glyph}" FontSize="14" Foreground="{x:Bind GlyphBrush}" Visibility="{x:Bind GlyphVisibility}" />
                         <TextBlock Text="{x:Bind Label, Mode=OneWay}" FontWeight="{x:Bind LabelWeight}" Opacity="{x:Bind LabelOpacity}"
                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{x:Bind Detail}" Visibility="{x:Bind DetailVisibility}" FontSize="12" VerticalAlignment="Center"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
                         <FontIcon Glyph="&#xE72E;" FontSize="11" Visibility="{x:Bind ReadOnlyVisibility}" VerticalAlignment="Center"
                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" ToolTipService.ToolTip="Read-only group" />
                         <Border Visibility="{x:Bind OpenCountVisibility, Mode=OneWay}" Background="{x:Bind GroupBrush}" CornerRadius="9"

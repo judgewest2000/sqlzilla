@@ -57,7 +57,10 @@ public sealed class ExplorerEntry : ObservableObject
     public string Label
     {
         get => _label;
-        set => SetProperty(ref _label, value);
+        set
+        {
+            if (SetProperty(ref _label, value)) OnPropertyChanged(nameof(ToolTip));
+        }
     }
 
     public bool IsExpanded
@@ -98,11 +101,11 @@ public sealed class ExplorerEntry : ObservableObject
         _ => "",
     };
 
-    public string Detail => Kind == ExplorerEntryKind.Server && Server!.HasDatabase ? Server.ResolvedDatabase : "";
+    /// <summary>Servers pinned to one database name it on hover rather than cluttering the row.</summary>
+    public string ToolTip => Kind == ExplorerEntryKind.Server && Server!.HasDatabase ? $"{Label}\nDatabase: {Server.ResolvedDatabase}" : Label;
 
     public Visibility SwatchVisibility => Kind == ExplorerEntryKind.Group ? Visibility.Visible : Visibility.Collapsed;
     public Visibility GlyphVisibility => Kind is ExplorerEntryKind.Server or ExplorerEntryKind.Database ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility DetailVisibility => Detail.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     public Visibility ReadOnlyVisibility => Kind == ExplorerEntryKind.Group && Group.IsReadOnly ? Visibility.Visible : Visibility.Collapsed;
     public double LabelOpacity => Kind == ExplorerEntryKind.Placeholder ? 0.6 : 1;
     public Windows.UI.Text.FontWeight LabelWeight => Kind == ExplorerEntryKind.Group ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal;

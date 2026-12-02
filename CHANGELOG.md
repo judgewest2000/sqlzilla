@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.6.19 (2026-12-02)
+
+- Servers that connect straight to one database no longer show the database name beside them in the explorer; hover over the server to see it.
+- Editing such a server now shows its database in the Database box, instead of "<all databases>".
+
 ## 1.6.18 (2026-12-02)
 
 - New, simpler app icon (just the table and prompt), so it's easier to pick out on the taskbar and at small sizes.

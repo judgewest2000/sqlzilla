@@ -182,6 +182,13 @@ public static class Dialogs
             HorizontalAlignment = HorizontalAlignment.Stretch,
             PlaceholderText = "<all databases>",
         };
+        // An editable ComboBox drops Text set before its template is applied, so set it again once loaded.
+        databaseBox.Loaded += (_, _) =>
+        {
+            if (s.Database.Length == 0) return;
+            databaseBox.Text = "";
+            databaseBox.Text = s.Database;
+        };
         var encryptBox = new ComboBox { Header = "Encrypt", MinWidth = 150 };
         foreach (var e in Enum.GetValues<EncryptMode>()) encryptBox.Items.Add(e.ToString());
         encryptBox.SelectedIndex = (int)s.Encrypt;
