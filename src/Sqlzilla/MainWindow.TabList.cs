@@ -20,11 +20,13 @@ public sealed partial class MainWindow
 {
     private const double MinTabListWidth = 140;
     private const double MaxTabListWidth = 700;
+    private const double MinTabListHeight = 120;
 
     private readonly Dictionary<TabViewItem, TabListEntry> _tabEntries = new();
     private readonly ObservableCollection<TabListEntry> _tabListEntries = new();
     private TabPosition _tabPosition = TabPosition.Top;
     private double _tabListWidth = SessionState.DefaultTabListWidth;
+    private double _tabListHeight = SessionState.DefaultTabListHeight;
     private bool _syncingTabList;
     private bool _reorderingTabs;
     private string _tabListFilter = "";
@@ -45,6 +47,7 @@ public sealed partial class MainWindow
         Tabs.Loaded += (_, _) => ApplyTabStripVisibility();
         _tabPosition = state.TabPosition;
         _tabListWidth = state.TabListWidth > 0 ? Math.Clamp(state.TabListWidth, MinTabListWidth, MaxTabListWidth) : SessionState.DefaultTabListWidth;
+        _tabListHeight = state.TabListHeight > 0 ? Math.Max(state.TabListHeight, MinTabListHeight) : SessionState.DefaultTabListHeight;
         ApplyTabPosition();
     }
 
@@ -52,10 +55,15 @@ public sealed partial class MainWindow
     private double CurrentTabListWidth =>
         ActiveTabListColumn is { Width.IsAbsolute: true } column && column.Width.Value > 0 ? column.Width.Value : _tabListWidth;
 
+    /// <summary>The list's height under the explorer as the user last left it.</summary>
+    private double CurrentTabListHeight =>
+        _tabPosition == TabPosition.BelowServers && ExplorerTabListRow.Height is { IsAbsolute: true, Value: > 0 } height ? height.Value : _tabListHeight;
+
     private void SetTabPosition(TabPosition position)
     {
         if (position == _tabPosition) return;
         _tabListWidth = CurrentTabListWidth;
+        _tabListHeight = CurrentTabListHeight;
         _tabPosition = position;
         ApplyTabPosition();
         QueueSessionSave();
@@ -71,9 +79,28 @@ public sealed partial class MainWindow
             column.Width = new GridLength(0);
         }
 
+        var below = _tabPosition == TabPosition.BelowServers;
+        MoveTabListPanel(below ? ExplorerPanel : QueryArea);
+        ExplorerTabListRow.MinHeight = below ? MinTabListHeight : 0;
+        ExplorerTabListRow.Height = new GridLength(below ? _tabListHeight : 0);
+        ExplorerTabSplitter.Visibility = below ? Visibility.Visible : Visibility.Collapsed;
+        if (below)
+        {
+            Grid.SetRow(TabListPanel, 4);
+            Grid.SetColumn(TabListPanel, 0);
+            TabListPanel.BorderThickness = new Thickness(0);
+            TabListPanel.CornerRadius = new CornerRadius(0);
+            TabListPanel.Padding = new Thickness(0);
+        }
+        else
+        {
+            Grid.SetRow(TabListPanel, 0);
+            TabListPanel.Padding = new Thickness(4, 8, 4, 4);
+        }
+
         var visibility = IsVerticalTabs ? Visibility.Visible : Visibility.Collapsed;
         TabListPanel.Visibility = visibility;
-        TabListSplitter.Visibility = visibility;
+        TabListSplitter.Visibility = IsVerticalTabs && !below ? Visibility.Visible : Visibility.Collapsed;
         if (ActiveTabListColumn is { } active)
         {
             var left = _tabPosition == TabPosition.Left;
@@ -91,6 +118,16 @@ public sealed partial class MainWindow
         }
         ApplyTabStripVisibility();
         SyncTabList();
+    }
+
+    /// <summary>The one tab list panel moves between the query area (left/right) and the explorer (below the servers).</summary>
+    private void MoveTabListPanel(Grid host)
+    {
+        // Parent isn't reliable before the window has loaded, so ask the panels themselves.
+        if (host.Children.Contains(TabListPanel)) return;
+        var other = ReferenceEquals(host, ExplorerPanel) ? QueryArea : ExplorerPanel;
+        other.Children.Remove(TabListPanel);
+        host.Children.Add(TabListPanel);
     }
 
     /// <summary>TabView has no vertical layout, so in vertical mode its horizontal strip (template part TabContainerGrid) is collapsed.</summary>
@@ -363,6 +400,7 @@ public sealed partial class MainWindow
         yield return TabPositionItem(TabPosition.Top, "Tabs on top");
         yield return TabPositionItem(TabPosition.Left, "Tabs on the left");
         yield return TabPositionItem(TabPosition.Right, "Tabs on the right");
+        yield return TabPositionItem(TabPosition.BelowServers, "Tabs below the servers");
     }
 
     private RadioMenuFlyoutItem TabPositionItem(TabPosition position, string text)

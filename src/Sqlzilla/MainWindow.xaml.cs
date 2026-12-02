@@ -662,6 +662,7 @@ public sealed partial class MainWindow : Window
                 SelectedIndex = Math.Max(0, queries.FindIndex(q => ReferenceEquals(q.Tab, Tabs.SelectedItem))),
                 TabPosition = _tabPosition,
                 TabListWidth = CurrentTabListWidth,
+                TabListHeight = CurrentTabListHeight,
             });
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }

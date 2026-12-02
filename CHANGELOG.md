@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.6.16 (2026-12-02)
+
+- New tab position, **Tabs below the servers**: the query window list sits in its own panel under the server explorer, leaving the full width for the editor. Drag the bar between them to resize (double-click resets); the height is remembered.
+
 ## 1.6.15 (2026-12-02)
 
 - **Name a query window** to tell apart several on the same database: right-click a tab → **Set name** / **Change name** (or the pencil on a vertical tab) and type in place; Enter keeps it, Esc cancels. Names show on the tab, in the title bar and the explorer's Open tabs menu, and the tab filter matches them. They're temporary: closing the tab forgets the name.

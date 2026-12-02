@@ -65,13 +65,15 @@
                 <ColumnDefinition Width="*" MinWidth="560" />
             </Grid.ColumnDefinitions>
 
-            <!-- Server explorer -->
-            <Grid Background="{ThemeResource LayerFillColorDefaultBrush}" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+            <!-- Server explorer; with tabs below the servers, TabListPanel is moved into row 4 under a splitter -->
+            <Grid x:Name="ExplorerPanel" Background="{ThemeResource LayerFillColorDefaultBrush}" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
                   BorderThickness="0,1,1,0" CornerRadius="0,8,0,0" RowSpacing="4" Padding="4,8,4,4">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
+                    <RowDefinition Height="*" MinHeight="80" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition x:Name="ExplorerTabListRow" Height="0" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <Grid Padding="8,0,0,0">
@@ -98,7 +100,9 @@
                 <Border x:Name="ServerTreeHost" Grid.Row="2" />
                 <TextBlock x:Name="EmptyHint" Grid.Row="2" Margin="12" TextWrapping="Wrap" Visibility="Collapsed"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <Grid Grid.Row="3" Padding="8,8,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+                <views:PaneSplitter x:Name="ExplorerTabSplitter" Grid.Row="3" IsHorizontal="True" Target="4" ShowLine="True" Visibility="Collapsed"
+                                    ToolTipService.ToolTip="Drag to resize · double-click to reset" />
+                <Grid Grid.Row="5" Padding="8,8,0,0" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
                     <TextBlock Text="Double-click a database to open a query" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                     <Button HorizontalAlignment="Right" Style="{StaticResource IconButtonStyle}" Click="About_Click" ToolTipService.ToolTip="About Sqlzilla">
