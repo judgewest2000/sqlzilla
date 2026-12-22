@@ -128,6 +128,7 @@ public sealed partial class CodeEditor : UserControl
         e.AutoCCharDeleted -= OnAutoCCharDeleted;
         e.StyleNeeded -= OnStyleNeeded;
         e.ZoomChanged -= OnZoomChanged;
+        ZoomChangedGlobally -= ApplySharedZoom;
         CloseIntellisense();
         _control.SyntaxHighlightingApplied -= OnSyntaxHighlightingApplied;
         _control.DefaultColorsChanged -= OnDefaultColorsChanged;
@@ -138,6 +139,27 @@ public sealed partial class CodeEditor : UserControl
     }
 
     private Editor Editor => _control.Editor;
+
+    private static int _zoom;
+
+    /// <summary>Font size offset in points shared by every editor, so zooming one zooms them all and it can be remembered.</summary>
+    public static int Zoom
+    {
+        get => _zoom;
+        set
+        {
+            if (value == _zoom) return;
+            _zoom = value;
+            ZoomChangedGlobally?.Invoke();
+        }
+    }
+
+    public static event Action? ZoomChangedGlobally;
+
+    private void ApplySharedZoom()
+    {
+        if (Editor.Zoom != Zoom) Editor.Zoom = Zoom;
+    }
 
     private static string Normalize(string? text) => (text ?? "").Replace("\r\n", "\n").Replace('\r', '\n');
 
@@ -164,6 +186,8 @@ public sealed partial class CodeEditor : UserControl
         e.AutoCCharDeleted += OnAutoCCharDeleted;
         e.StyleNeeded += OnStyleNeeded;
         e.ZoomChanged += OnZoomChanged;
+        e.Zoom = Zoom;
+        ZoomChangedGlobally += ApplySharedZoom;
 
         _control.SyntaxHighlightingApplied += OnSyntaxHighlightingApplied;
         _control.DefaultColorsChanged += OnDefaultColorsChanged;
@@ -211,7 +235,11 @@ public sealed partial class CodeEditor : UserControl
 
     private void OnStyleNeeded(Editor sender, StyleNeededEventArgs args) => StyleSql();
 
-    private void OnZoomChanged(Editor sender, ZoomChangedEventArgs args) => DispatcherQueue.TryEnqueue(UpdatePlaceholder);
+    private void OnZoomChanged(Editor sender, ZoomChangedEventArgs args)
+    {
+        Zoom = (int)Editor.Zoom;
+        DispatcherQueue.TryEnqueue(UpdatePlaceholder);
+    }
 
     private void OnSyntaxHighlightingApplied(object? sender, ElementTheme args) => ApplyStyles();
 

@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.6.20 (2026-12-22)
+
+- The query editor's font size (Ctrl+mouse wheel) is now remembered between runs, and applies to every query window.
+- Running a query reopens the results pane if you'd hidden it (Ctrl+R).
+- When a query fails, the Messages tab is shown instead of an empty Results grid.
+
 ## 1.6.19 (2026-12-02)
 
 - Servers that connect straight to one database no longer show the database name beside them in the explorer; hover over the server to see it.

@@ -617,6 +617,8 @@ public sealed partial class MainWindow : Window
     private void RestoreSession()
     {
         var state = _sessionStore.Load();
+        CodeEditor.Zoom = state.EditorZoom;
+        CodeEditor.ZoomChangedGlobally += QueueSessionSave;
         InitTabList(state);
         _restoring = true;
         try
@@ -665,6 +667,7 @@ public sealed partial class MainWindow : Window
                 TabPosition = _tabPosition,
                 TabListWidth = CurrentTabListWidth,
                 TabListHeight = CurrentTabListHeight,
+                EditorZoom = CodeEditor.Zoom,
             });
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }

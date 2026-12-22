@@ -26,6 +26,8 @@ public sealed class SessionState
     public double TabListWidth { get; set; } = DefaultTabListWidth;
     /// <summary>Height of the tab list when <see cref="TabPosition"/> is BelowServers.</summary>
     public double TabListHeight { get; set; } = DefaultTabListHeight;
+    /// <summary>Query editor font size offset in points (Ctrl+wheel / Ctrl+plus/minus zoom), shared by every editor.</summary>
+    public int EditorZoom { get; set; }
 
     public const double DefaultTabListWidth = 260;
     public const double DefaultTabListHeight = 360;

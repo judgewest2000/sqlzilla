@@ -359,6 +359,7 @@ public sealed partial class QueryTab : UserControl
         ElapsedText.Text = FormatElapsed(TimeSpan.Zero);
         _clock.Start();
         ClearResults();
+        ShowResultsPane();
         SetBusy(true, "Executing query…");
         StateChanged?.Invoke(this, EventArgs.Empty);
 
@@ -397,6 +398,12 @@ public sealed partial class QueryTab : UserControl
         else SetState("Query executed successfully.", "\uE73E");
 
         ShowMessages(result.Messages);
+        if (result.HasErrors)
+        {
+            // An error can come with an empty (or partial) result set; the error is what matters.
+            ResultTabs.SelectedItem = MessagesTabItem;
+            UpdateResultTabs();
+        }
         var databaseBefore = DatabaseBox.SelectedItem as string;
         UpdateConnectionInfo();
         if (databaseBefore != _session.Database || !_session.IsOpen) await LoadSchemaAsync();
@@ -565,21 +572,27 @@ public sealed partial class QueryTab : UserControl
 
     private void ToggleResults()
     {
+        if (ResultsPane.Visibility == Visibility.Visible) HideResultsPane();
+        else ShowResultsPane();
+    }
+
+    private void HideResultsPane()
+    {
         var rows = Body.RowDefinitions;
-        if (ResultsPane.Visibility == Visibility.Visible)
-        {
-            _editorHeight = rows[0].Height;
-            _resultsHeight = rows[2].Height;
-            rows[0].Height = new GridLength(1, GridUnitType.Star);
-            rows[2].Height = new GridLength(0);
-            ResultsPane.Visibility = Splitter.Visibility = Visibility.Collapsed;
-        }
-        else
-        {
-            rows[0].Height = _editorHeight;
-            rows[2].Height = _resultsHeight;
-            ResultsPane.Visibility = Splitter.Visibility = Visibility.Visible;
-        }
+        _editorHeight = rows[0].Height;
+        _resultsHeight = rows[2].Height;
+        rows[0].Height = new GridLength(1, GridUnitType.Star);
+        rows[2].Height = new GridLength(0);
+        ResultsPane.Visibility = Splitter.Visibility = Visibility.Collapsed;
+    }
+
+    private void ShowResultsPane()
+    {
+        if (ResultsPane.Visibility == Visibility.Visible) return;
+        var rows = Body.RowDefinitions;
+        rows[0].Height = _editorHeight;
+        rows[2].Height = _resultsHeight;
+        ResultsPane.Visibility = Splitter.Visibility = Visibility.Visible;
     }
 
     private async void OnSaveCsvRequested(object? sender, EventArgs e)
