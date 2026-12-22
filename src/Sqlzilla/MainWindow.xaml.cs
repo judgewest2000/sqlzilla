@@ -48,11 +48,23 @@ public sealed partial class MainWindow : Window
         _sessionTimer.Tick += (_, _) => SaveSession();
         DatabaseListsChanged += OnDatabaseListsChanged;
         Tabs.SizeChanged += (_, _) => { foreach (var t in Tabs.TabItems.OfType<TabViewItem>()) t.MaxWidth = TabMaxWidth; };
-        Root.Loaded += async (_, _) => await CheckForUpdateAsync();
+        Root.Loaded += async (_, _) =>
+        {
+            // Otherwise WinUI's initial focus lands on the explorer's New query button and pops its "(Ctrl+N)" tooltip.
+            FocusStartupTarget();
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, FocusStartupTarget);
+            await CheckForUpdateAsync();
+        };
         AppWindow.Closing += OnClosing;
     }
 
     private XamlRoot XamlRoot => Root.XamlRoot;
+
+    private void FocusStartupTarget()
+    {
+        if (CurrentQuery is { IsLoaded: true } query) query.FocusEditor();
+        else ServerTree?.Focus(FocusState.Programmatic);
+    }
 
     private void SizeAndCenter()
     {

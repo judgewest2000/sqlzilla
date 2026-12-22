@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.6.21 (2026-12-22)
+
+- Fixed a "New query (Ctrl+N)" tooltip flashing up when the app starts: the query editor (or the server list) now gets the focus straight away.
+
 ## 1.6.20 (2026-12-22)
 
 - The query editor's font size (Ctrl+mouse wheel) is now remembered between runs, and applies to every query window.
